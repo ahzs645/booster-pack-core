@@ -1,0 +1,47 @@
+{
+  "name": "@ahzs645/series-003",
+  "version": "1.0.0",
+  "description": "McMaster-Carr Series 003 catalog pack, two-sided card templates and wrapper",
+  "license": "MIT",
+  "type": "module",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./browser": {
+      "types": "./browser.d.ts",
+      "default": "./browser.js"
+    },
+    "./catalog.json": "./catalog.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "browser.js",
+    "browser.d.ts",
+    "catalog.json",
+    "tools/catalog_family.py",
+    "tools/requirements.txt",
+    "LICENSE",
+    "NOTICE.md",
+    "README.md",
+    "pack.test.mjs"
+  ],
+  "dependencies": {
+    "qrcode-generator": "^2.0.4"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ahzs645/booster-pack-core.git",
+    "directory": "packs/series-003"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "test": "node --test pack.test.mjs"
+  }
+}
