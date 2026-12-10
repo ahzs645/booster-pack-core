@@ -4,10 +4,10 @@ A ten-card McMaster-Carr catalog pack with 105 illustrated parts. Shuffle the en
 
 ## Install
 
-The versioned GitHub release contains an npm-installable tarball.
+The GitHub release tag contains this standalone package at its root. npm can install its source archive directly.
 
 ```sh
-npm install https://github.com/ahzs645/booster-pack-core/releases/download/series-003-v1.0.0/ahzs645-series-003-1.0.0.tgz
+npm install https://github.com/ahzs645/booster-pack-core/archive/refs/tags/series-003-v1.0.0.tar.gz
 ```
 
 From a repository checkout, run `npm install ./packs/series-003`. Hosts already using `@tcg/pack-core` can enumerate the available packs through `@tcg/pack-core/packs`.
