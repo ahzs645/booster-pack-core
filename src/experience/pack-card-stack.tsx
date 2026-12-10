@@ -12,9 +12,18 @@ export const CARD_HEIGHT = CARD_WIDTH * (88 / 63);
 // card. Keep this ratio as the single silhouette source for every card layer.
 const CARD_CORNER_RADIUS = CARD_WIDTH * (3 / 63);
 
+/** Only the visual fields needed by the renderer. Hosts can supply their own deck. */
+export type PackSceneCard = Pick<
+  PulledCard,
+  "id" | "name" | "setName" | "localId" | "tier" | "imageUrl"
+> & {
+  /** A card-specific reverse, e.g. its specification sheet. */
+  backImageUrl?: string;
+};
+
 interface LoadedCardStackProps {
   assetBase: string;
-  cards: PulledCard[];
+  cards: PackSceneCard[];
   backwards: boolean;
   holoMaterials: THREE.ShaderMaterial[];
   stackRef: React.RefObject<THREE.Group | null>;
@@ -118,7 +127,7 @@ function makeCardCanvasTexture(
   return texture;
 }
 
-function makeOfflineCardTexture(card: PulledCard): THREE.Texture {
+function makeOfflineCardTexture(card: PackSceneCard): THREE.Texture {
   return makeCardCanvasTexture(
     card.name,
     `${card.setName} · ${card.localId}`,
@@ -131,7 +140,7 @@ function makeGenericCardBackTexture(): THREE.Texture {
 }
 
 /** Kept subtle: the additive holo shine must never wash out card art. */
-export function holoIntensityFor(card: PulledCard): number {
+export function holoIntensityFor(card: PackSceneCard): number {
   const rank = tierRank(card.tier);
   if (rank >= 4) return 0.45;
   if (rank >= 3) return 0.3;
@@ -153,10 +162,10 @@ export function LoadedCardStack({
   readyRef,
   onPointerDown,
 }: LoadedCardStackProps) {
-  const [frontTextures, setFrontTextures] = useState<THREE.Texture[] | null>(
-    null,
-  );
-  const [backTexture, setBackTexture] = useState<THREE.Texture | null>(null);
+  const [faces, setFaces] = useState<{
+    fronts: THREE.Texture[];
+    backs: THREE.Texture[];
+  } | null>(null);
   const cardGeometry = useMemo(() => makeRoundedCardGeometry(), []);
 
   useEffect(() => {
@@ -173,45 +182,41 @@ export function LoadedCardStack({
     const fronts = cards.map((card) =>
       load(card.imageUrl, () => makeOfflineCardTexture(card)),
     );
-    const back = load(
-      `${assetBase.replace(/\/$/, "")}/pack/card-backs/pokemon.png`,
-      makeGenericCardBackTexture,
-    );
-
-    void Promise.all([Promise.all(fronts), back]).then(
-      ([loadedFronts, loadedBack]) => {
-        const textures = [...loadedFronts, loadedBack];
-        if (!live) {
-          textures.forEach((texture) => texture.dispose());
-          return;
-        }
-        for (const texture of textures) {
-          texture.colorSpace = THREE.SRGBColorSpace;
-          texture.anisotropy = 8;
-          texture.needsUpdate = true;
-        }
-        setFrontTextures(loadedFronts);
-        setBackTexture(loadedBack);
-        readyRef.current = true;
-      },
-    );
-
+    const defaultBack = `${assetBase.replace(/\/$/, "")}/pack/card-backs/pokemon.png`;
+    const backsByURL = new Map<string, Promise<THREE.Texture>>();
+    const backs = cards.map((card) => {
+      const url = card.backImageUrl ?? defaultBack;
+      let back = backsByURL.get(url);
+      if (!back) {
+        back = load(url, makeGenericCardBackTexture);
+        backsByURL.set(url, back);
+      }
+      return back;
+    });
+    let owned = new Set<THREE.Texture>();
+    void Promise.all([Promise.all(fronts), Promise.all(backs)]).then(([fronts, backs]) => {
+      owned = new Set([...fronts, ...backs]);
+      if (!live) {
+        owned.forEach((texture) => texture.dispose());
+        return;
+      }
+      for (const texture of owned) {
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.anisotropy = 8;
+        texture.needsUpdate = true;
+      }
+      setFaces({ fronts, backs });
+      readyRef.current = true;
+    });
     return () => {
       live = false;
       readyRef.current = false;
+      owned.forEach((texture) => texture.dispose());
     };
   }, [assetBase, cards, readyRef]);
 
   useEffect(() => () => cardGeometry.dispose(), [cardGeometry]);
-  useEffect(
-    () => () => {
-      frontTextures?.forEach((texture) => texture.dispose());
-      backTexture?.dispose();
-    },
-    [backTexture, frontTextures],
-  );
-
-  if (!frontTextures || !backTexture) return null;
+  if (!faces) return null;
 
   return (
     <group
@@ -233,7 +238,7 @@ export function LoadedCardStack({
           <mesh>
             <primitive object={cardGeometry} attach="geometry" />
             <meshBasicMaterial
-              map={frontTextures[index]}
+              map={faces.fronts[index]}
               transparent
               alphaTest={0.05}
               toneMapped={false}
@@ -246,7 +251,7 @@ export function LoadedCardStack({
           )}
           <mesh rotation={[0, Math.PI, 0]} position={[0, 0, -0.003]}>
             <primitive object={cardGeometry} attach="geometry" />
-            <meshBasicMaterial map={backTexture} toneMapped={false} />
+            <meshBasicMaterial map={faces.backs[index]} toneMapped={false} />
           </mesh>
         </group>
       ))}

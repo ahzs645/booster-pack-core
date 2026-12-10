@@ -13,10 +13,11 @@ import {
 } from "react";
 import * as THREE from "three";
 
-import { tierRank, type PackVariant, type PulledCard } from "./pack-data";
+import { tierRank, type PackVariant } from "./pack-data";
 import {
   CARD_WIDTH,
   LoadedCardStack,
+  type PackSceneCard,
   holoIntensityFor,
 } from "./pack-card-stack";
 import { syncBackwardsCardVisibility } from "./pack-card-visibility";
@@ -24,7 +25,7 @@ import {
   cardDismissDirection,
   nextBackwardsRevealAction,
 } from "./pack-reveal";
-import { PACK_H, PACK_W, packGeometry } from "./pack-mesh";
+import { PACK_H, PACK_W, packGeometry, type PreparedPack } from "./pack-mesh";
 import type { PackSceneControls } from "./pack-scene-controls";
 import {
   openingPackBaseY,
@@ -57,7 +58,11 @@ export type { PackSceneControls } from "./pack-scene-controls";
 
 interface PackExperienceProps {
   assetBase?: string;
-  cards: PulledCard[];
+  cards: PackSceneCard[];
+  /** Reuse geometry already prepared by the host to project its wrapper. */
+  preparedPack?: PreparedPack;
+  /** Let a forward-facing deck turn the current card over for inspection. */
+  showCardBack?: boolean;
   variant: PackVariant;
   /** Overrides the painted variant sheet — a studio cover, or a composed upload. */
   sheet?: THREE.Texture | null;
@@ -100,6 +105,8 @@ export { PackCarousel } from "./pack-carousel";
 export function PackExperience({
   assetBase = "",
   cards,
+  preparedPack,
+  showCardBack,
   variant,
   sheet,
   packCount,
@@ -130,7 +137,7 @@ export function PackExperience({
   const packBaseY = openingPackBaseY(compact, stackCount);
   const [cutGeos, setCutGeos] = useState<SplitMesh | null>(null);
   const cutBuiltRef = useRef(false);
-  const pack = use(packGeometry(assetBase));
+  const pack = preparedPack ?? use(packGeometry(assetBase));
 
   const sheetTex = useMemo(
     () => sheet ?? paintVariantSheet(variant, pack.layout),
@@ -690,6 +697,15 @@ export function PackExperience({
       // pop-in scale for the current top card after a big reveal
       const topGroup = cardRefs.current[idx];
       if (topGroup && top && !flip.active) {
+        if (!backwards && showCardBack !== undefined) {
+          const angle = showCardBack ? Math.PI : 0;
+          topGroup.rotation.y = reducedMotion
+            ? angle
+            : THREE.MathUtils.damp(topGroup.rotation.y, angle, 15, dt);
+          // Lift the rotating card clear of the physical stack, then settle it back.
+          topGroup.position.z =
+            -idx * 0.012 + (Math.abs(Math.sin(topGroup.rotation.y)) * CARD_WIDTH) / 2;
+        }
         const target = charging ? 0.97 : 1;
         topGroup.scale.setScalar(
           THREE.MathUtils.damp(topGroup.scale.x, target, 6, dt),
