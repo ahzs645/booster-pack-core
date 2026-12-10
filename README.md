@@ -159,3 +159,7 @@ Two separate things have to be right, and they need different fixes:
 `npm run verify-split` checks, over a straight perforation, three drawn tears, a diagonal, and cuts
 that miss the mesh entirely, that surface area is conserved to 1e-8, that no vertex sits on the wrong
 side, and that the seam closes with no open ends.
+
+## Pack library
+
+The catalog pack registry is available at `@tcg/pack-core/packs`. Its first entry, Series 003, deals ten distinct McMaster-Carr catalog cards. The independent package includes browser templates, a catalog importer and a source-linked product roster. Its MIT license covers the original pack-library code. [Series 003 package and installation](packs/series-003/README.md)

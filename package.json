@@ -10,12 +10,21 @@
     ".": "./src/index.ts",
     "./scene": "./src/experience/scene.ts",
     "./experience": "./src/experience/index.ts",
-    "./assets/*": "./assets/*"
+    "./assets/*": "./assets/*",
+    "./packs": {
+      "types": "./packs/index.d.ts",
+      "default": "./packs/index.js"
+    },
+    "./packs/series-003": {
+      "types": "./packs/series-003/index.d.ts",
+      "default": "./packs/series-003/index.js"
+    }
   },
   "files": [
     "src",
     "assets",
-    "scripts"
+    "scripts",
+    "packs"
   ],
   "scripts": {
     "build:embed": "node scripts/build-embed.mjs",
@@ -28,7 +37,8 @@
     "verify-pack-events": "tsx scripts/verify-pack-events.mjs",
     "verify-pack-pools": "node --experimental-strip-types scripts/verify-pack-pools.mjs",
     "verify-assets": "node scripts/verify-assets.mjs",
-    "verify-split": "node --experimental-strip-types scripts/verify-split.mjs"
+    "verify-split": "node --experimental-strip-types scripts/verify-split.mjs",
+    "verify-series-003": "node --test packs/series-003/pack.test.mjs"
   },
   "peerDependencies": {
     "@react-three/fiber": ">=9.0.0",
