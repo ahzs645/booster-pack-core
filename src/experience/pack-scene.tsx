@@ -306,16 +306,19 @@ export function PackExperience({
     if (phase !== "tear") return;
     e.stopPropagation();
     anim.current.tear.active = true;
-    anim.current.tear.startX = e.point.x;
-    anim.current.tear.path = [recordTearPoint(e)];
+    const point = recordTearPoint(e);
+    anim.current.tear.startX = point.x;
+    anim.current.tear.path = [point];
   };
 
   const handleTearMove = (e: ThreeEvent<PointerEvent>) => {
     const tear = anim.current.tear;
     if (phase !== "tear" || !tear.active || anim.current.torn) return;
-    const dx = e.point.x - tear.startX;
+    const point = recordTearPoint(e);
+    // Compare with PACK_W in mesh coordinates, including on a scaled mobile pack.
+    const dx = point.x - tear.startX;
     if (Math.abs(dx) > 0.01) tear.dir = Math.sign(dx);
-    if (tear.path.length < 80) tear.path.push(recordTearPoint(e));
+    if (tear.path.length < 80) tear.path.push(point);
     tear.progress = THREE.MathUtils.clamp(Math.abs(dx) / (PACK_W * 0.72), 0, 1);
     if (tear.progress >= 1) {
       anim.current.torn = true;
